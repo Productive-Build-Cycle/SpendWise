@@ -5,7 +5,7 @@ namespace SpendWise.Application.Interfaces
 {
     public interface IReportMontlySummeryRepository
     {
-        Task<IReadOnlyList<MontlySummeryResult>> GetMontlySummeryAsync(
+        Task<IReadOnlyList<MontlySummaryResult>> GetMontlySummeryAsync(
             Guid userId,
             string timeZoneId,
             DateTime fromUtc,

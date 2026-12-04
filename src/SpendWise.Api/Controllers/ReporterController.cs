@@ -35,11 +35,11 @@ namespace SpendWise.Api.Controllers
             return Ok(dto);
         }
         [HttpGet("monthly-summery")]
-        public async Task<IReadOnlyList<MontlySummeryResult>> GetMontlysummery(
+        public async Task<IReadOnlyList<MontlySummaryResult>> GetMontlysummery(
             [FromQuery] int year,
             CancellationToken cancellationToken = default)
         {
-            return await _sender.Send(new GetMontlySummeryQuery(year),
+            return await _sender.Send(new GetMontlySummaryQuery(year),
                 cancellationToken);
         }
 

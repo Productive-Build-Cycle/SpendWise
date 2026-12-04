@@ -59,5 +59,8 @@ internal class FinancialGoalConfiguration : IEntityTypeConfiguration<FinancialGo
         builder.Property(goal => goal.IsArchived)
             .HasDefaultValue(false)
             .IsRequired();
+
+        builder.Property(x => x.Version)
+            .IsRowVersion();
     }
 }
