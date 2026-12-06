@@ -15,7 +15,8 @@ namespace SpendWise.Infrastructure.Tests
         public async Task Should_Throw_ConcurrencyConflict_When_Two_request_Withdraw_Simultaneously()
         {
             var configuration = new ConfigurationBuilder()
-                .AddUserSecrets<DatabasemigrationTests>()
+                .AddUserSecrets<DatabaseMigrationTests>()
+                .AddEnvironmentVariables()
                 .Build();
             var connectionString =
                 configuration.GetConnectionString("TestConnection");

@@ -9,13 +9,13 @@ using SpendWise.Application.Common.Exceptions;
 
 namespace SpendWise.Infrastructure.Tests
 {
-    public class DatabasemigrationTests
+    public class DatabaseMigrationTests
     {
         [Fact]
         public async Task Should_Connect_To_Test_Database()
         {
             var configuration = new ConfigurationBuilder()
-                .AddUserSecrets<DatabasemigrationTests>()
+                .AddUserSecrets<DatabaseMigrationTests>()
                 .Build();
             var connectionString =
                 configuration.GetConnectionString("TestConnection");
@@ -32,7 +32,7 @@ namespace SpendWise.Infrastructure.Tests
         public async Task Should_Connect_To_Test_Database_Using_ApplicationDbContext()
         {
             var configuration = new ConfigurationBuilder()
-                .AddUserSecrets<DatabasemigrationTests>()
+                .AddUserSecrets<DatabaseMigrationTests>()
                 .Build();
             var connectionString =
                 configuration.GetConnectionString("TestConnection");
@@ -48,7 +48,8 @@ namespace SpendWise.Infrastructure.Tests
         public async Task Should_Apply_Migrations_To_Test_Database()
         {
             var configuration = new ConfigurationBuilder()
-                .AddUserSecrets<DatabasemigrationTests>()
+                .AddUserSecrets<DatabaseMigrationTests>()
+                .AddEnvironmentVariables()
                 .Build();
 
             var connectionString =
