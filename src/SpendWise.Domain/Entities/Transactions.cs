@@ -26,7 +26,10 @@ namespace SpendWise.Domain.Entities
 
         // The date and time when the transaction occurred.It is not the date and time when the transaction was created in the system.
         public DateTime TransactionDate { get; private set; }
-
+        // Transactions are immutable. Incorrect transactions are corrected through reversal transactions,
+        // so optimistic concurrency is not required.
+        //public uint Version { get; private set; }
+        public uint Version { get; private set; }
         private Transactions()
         {
         }
@@ -201,5 +204,6 @@ namespace SpendWise.Domain.Entities
             else
                 account.Deposit(amount);
         }
+
     }
 }

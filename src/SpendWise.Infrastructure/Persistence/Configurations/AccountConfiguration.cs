@@ -80,6 +80,9 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .HasForeignKey(account => account.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Property(entity => entity.Version)
+            .IsRowVersion();
+
         builder.Property(account => account.AccountName)
             .HasMaxLength(100)
             .IsRequired();

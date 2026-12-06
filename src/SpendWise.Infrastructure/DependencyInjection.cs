@@ -66,6 +66,9 @@ public static class DependencyInjection
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IReportMontlySummeryRepository, ReportRepository>();
 
+        services.AddScoped<IIdempotencyRequestRepository, IdempotencyRequestRepository>();
+        services.AddScoped<IIdempotencyService, IdempotencyService>();
+
         services.AddSingleton<IRefreshTokenService, RefreshTokenService>();
 
         var jwtOptions = configuration.GetSection(JwtOptions.SectionName)

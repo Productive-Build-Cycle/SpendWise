@@ -1,7 +1,5 @@
 ﻿using SpendWise.Domain.Enums;
-using System;
-using System.Collections.Generic;
-using System.Text;
+
 
 namespace SpendWise.Application.DTOs
 {

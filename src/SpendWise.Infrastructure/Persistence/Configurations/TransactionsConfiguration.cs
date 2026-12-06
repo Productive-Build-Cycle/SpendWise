@@ -66,6 +66,7 @@ public sealed class TransactionsConfiguration : IEntityTypeConfiguration<Transac
                 .IsRequired();
         });
 
+
         builder.Property(transaction => transaction.Description)
             .HasMaxLength(500)
             .IsRequired(false);
@@ -111,5 +112,8 @@ public sealed class TransactionsConfiguration : IEntityTypeConfiguration<Transac
             })
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("FK_Transactions_Categories_UserId_CategoryId");
+
+        builder.Property(x => x.Version)
+            .IsRowVersion();
     }
 }

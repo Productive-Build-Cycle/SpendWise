@@ -3,7 +3,7 @@
 
 namespace SpendWise.Application.Features.Queries.Reports.GetMonthlySummery
 {
-    public sealed record MontlySummeryResult
+    public sealed record MontlySummaryResult
     (
          int month,
         IncomeVsExpenseResult result

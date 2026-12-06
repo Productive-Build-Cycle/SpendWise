@@ -2,7 +2,7 @@
 using SpendWise.Domain.Enums;
 using SpendWise.Domain.Exceptions;
 using SpendWise.Domain.ValueObjects;
-using System.Net;
+
 
 namespace SpendWise.Domain.Entities
 {
@@ -32,6 +32,7 @@ namespace SpendWise.Domain.Entities
         private const string SupportedCurrencyCode = "USD";
 
         public Money? CreditLimit { get; private set; }
+        public uint Version { get; private set; }
 
         private readonly List<Transactions> _sourceTransactions = new();
         private readonly List<Transactions> _destinationTransactions = new();

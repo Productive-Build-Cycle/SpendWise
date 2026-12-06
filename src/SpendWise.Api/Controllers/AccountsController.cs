@@ -50,14 +50,18 @@ public sealed class AccountsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateAccountRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateAccountRequest request,
+        [FromHeader(Name = "Idempotency-Key")] string idempotencyKey,
+        CancellationToken cancellationToken)
     {
         var accountId = await _sender.Send(
             new CreateAccountCommand(
                 request.AccountName,
                 request.AccountType,
                 request.OpeningBalance,
-                request.CreditLimit),
+                request.CreditLimit,
+                idempotencyKey),
             cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { accountId }, new { id = accountId });

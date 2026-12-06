@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using SpendWise.Application.Common.Exceptions;
 using SpendWise.Application.Interfaces;
 using SpendWise.Domain.Common;
 using SpendWise.Domain.Entities;
 using SpendWise.Infrastructure.Authentication.RefreshTokens;
 using SpendWise.Infrastructure.Identity;
+
 
 namespace SpendWise.Infrastructure.Persistence;
 
@@ -33,6 +35,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
     public DbSet<Transactions> Transactions => Set<Transactions>();
     public DbSet<RecurringTransaction> RecurringTransactions => Set<RecurringTransaction>();
 
+    public DbSet<IdempotencyRequest> IdempotencyRequests => Set<IdempotencyRequest>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,17 +45,37 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityR
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
     }
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess,
+    public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess,
         CancellationToken cancellationToken = default)
     {
         SetAuditTimestamps();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        try
+        {
+            return await base.SaveChangesAsync(
+            acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "The record was modified by another request ," +
+                "please refresh and try again", ex);
+        }
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         SetAuditTimestamps();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
+        try
+        {
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrencyConflictException(
+                "he record was modified by another request ," +
+                "lease refresh and try again", ex);
+        }
+
     }
 
     private void SetAuditTimestamps()
