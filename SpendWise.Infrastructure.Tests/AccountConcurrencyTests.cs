@@ -38,6 +38,8 @@ namespace SpendWise.Infrastructure.Tests
 
             await using (var setupContext = new ApplicationDbContext(options))
             {
+                await setupContext.Database.MigrateAsync();
+
                 setupContext.DomainUsers.Add(user);
                 setupContext.Accounts.Add(account);
                 await setupContext.SaveChangesAsync();

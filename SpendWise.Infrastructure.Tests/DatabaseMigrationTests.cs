@@ -16,6 +16,7 @@ namespace SpendWise.Infrastructure.Tests
         {
             var configuration = new ConfigurationBuilder()
                 .AddUserSecrets<DatabaseMigrationTests>()
+                .AddEnvironmentVariables()
                 .Build();
             var connectionString =
                 configuration.GetConnectionString("TestConnection");
@@ -33,6 +34,7 @@ namespace SpendWise.Infrastructure.Tests
         {
             var configuration = new ConfigurationBuilder()
                 .AddUserSecrets<DatabaseMigrationTests>()
+                .AddEnvironmentVariables()
                 .Build();
             var connectionString =
                 configuration.GetConnectionString("TestConnection");
