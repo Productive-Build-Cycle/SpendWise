@@ -48,9 +48,9 @@ SpendWise follows **Clean Architecture** principles, ensuring separation of conc
 ### Design Patterns
 
 - **CQRS (Command Query Responsibility Segregation)** — Queries and commands separated for clarity and optimization
-- **MediatR Pipeline** — Cross-cutting concerns via behaviors (logging, validation)
+- **MediatR Pipeline** — Cross-cutting concerns via behaviors (domain exception translation, logging, validation)
 - **Dependency Injection** — Composition root at API tier; extension methods for testability
-- **Repository Pattern** — Abstracted data access with SQL Server via EF Core
+- **Repository Pattern** — Abstracted data access with PostgreSQL (Npgsql) via EF Core
 - **Domain-Driven Design** — Rich entities with validation and business logic
 
 ### Tech Stack
@@ -59,17 +59,20 @@ SpendWise follows **Clean Architecture** principles, ensuring separation of conc
 |-----------|-----------|---------|
 | **Runtime** | .NET | 10.0 |
 | **Web Framework** | ASP.NET Core | 10.0.12 |
-| **Database** | SQL Server | (configurable) |
+| **Database** | PostgreSQL (Npgsql) | 16+ |
 | **ORM** | Entity Framework Core | 10.0.12 |
 | **CQRS/Mediation** | MediatR | 14.2.0 |
 | **Validation** | FluentValidation | 12.1.1 |
+| **Identity** | ASP.NET Core Identity | 10.0 |
+| **Auth tokens** | JWT (RS256) + refresh cookie | — |
 
 ## 🚀 Getting Started
 
 ### Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later
-- SQL Server 2019+ (local or remote instance)
+- PostgreSQL 14+ (local, Docker, or a hosted instance such as Supabase)
+- `dotnet-ef` tool (`dotnet tool install --global dotnet-ef`)
 - Git
 
 ### Local Development Setup
@@ -86,7 +89,7 @@ SpendWise follows **Clean Architecture** principles, ensuring separation of conc
    ```json
    {
      "ConnectionStrings": {
-       "DefaultConnection": "Server=(local);Database=SpendWiseDb;Trusted_Connection=true;Encrypt=false;"
+       "DefaultConnection": "Host=localhost;Port=5432;Database=spendwise;Username=postgres;Password=postgres"
      },
      "MediatR": {
        "LicenseKey": "your-mediatr-community-license-key"
@@ -94,6 +97,8 @@ SpendWise follows **Clean Architecture** principles, ensuring separation of conc
    }
    ```
    
+   JWT signing needs an RSA key pair (PEM) configured under the `Jwt` section (`ActiveKeyId`, `ValidationKeys`); see `appsettings.json` for the expected shape. Use `Jwt__...` environment variables in production.
+
    **Note:** MediatR 13+ requires a free [Community License](https://mediatrsoftware.com/licensing).
 
 3. **Restore dependencies and build:**
@@ -114,27 +119,37 @@ SpendWise follows **Clean Architecture** principles, ensuring separation of conc
    dotnet run
    ```
    
-   The API will be available at `https://localhost:5001` (or the configured port).
+   The API listens on `http://localhost:5120` and `https://localhost:7193` with the default launch profile (see `Properties/launchSettings.json`).
 
 6. **Verify health:**
    ```bash
-   curl https://localhost:5001/api/health --insecure
+   curl http://localhost:5120/api/health -H "Authorization: Bearer <access-token>"
    ```
-   Expected response: `{"status":"healthy","timestamp":"2026-10-11T...","version":"1.0.0"}`
+   Expected response: `{"status":"ok","checkedAtUtc":"2026-10-11T..."}`
 
-### Docker Setup (Coming Soon)
+   Every endpoint except register, login, refresh and logout requires a valid access token (the API uses a fallback policy that requires an authenticated user), so `/api/health` returns `401` without one.
 
-A production-ready Dockerfile and docker-compose configuration will be added to support containerized deployment.
+### Docker
+
+A multi-stage `Dockerfile` at the repository root builds and runs the API image:
+
+```bash
+docker build -t spendwise-api .
+```
+
+Provide the connection string and `Jwt__*` settings as environment variables when running the container. The `deploy` workflow publishes the image to Docker Hub when a `v*` tag is pushed.
 
 ## 📚 API Documentation
 
 ### Available Endpoints
 
 #### Authentication
-- `POST /api/auth/register` — User registration
-- `POST /api/auth/login` — User login (returns JWT)
-- `POST /api/auth/refresh-token` — Refresh expired tokens
-- `POST /api/auth/logout` — Revoke session
+- `POST /api/auth/register` — User registration (`201 Created`)
+- `POST /api/auth/login` — User login; returns the access token (15 minutes) and sets the refresh token as the `__Secure-RefreshToken` cookie (HttpOnly, Secure, SameSite=Strict, path `/api/auth`, 7 days)
+- `POST /api/auth/refresh` — Issue a new access token from the refresh cookie
+- `POST /api/auth/logout` — Revoke the refresh token and clear the cookie (`204`)
+
+Passwords need at least 8 characters with an upper-case letter, a lower-case letter, a digit and a symbol. An account is locked for 15 minutes after 5 failed logins.
 
 #### Accounts
 - `GET /api/accounts` — List current user's accounts
@@ -202,11 +217,6 @@ Returns `204 No Content` on success. Deleting a transaction undoes its effect on
 | `401` | The request is not authenticated |
 | `404` | The transaction does not exist or belongs to another user |
 
-#### Transfers
-- `GET /api/transfers` — List transfers
-- `GET /api/transfers/{transferId}` — Retrieve transfer details
-- `POST /api/transfers` — Create transfer between accounts
-
 #### Categories
 - `GET /api/categories` — List expense/income categories
 - `GET /api/categories/{categoryId}` — Retrieve category
@@ -214,38 +224,38 @@ Returns `204 No Content` on success. Deleting a transaction undoes its effect on
 - `PUT /api/categories/{categoryId}` — Update category
 - `DELETE /api/categories/{categoryId}` — Delete category
 
-#### Budgets
-- `GET /api/budgets` — List budgets
-- `GET /api/budgets/{budgetId}` — Retrieve budget
-- `GET /api/budgets/{budgetId}/status` — Check remaining budget
-- `POST /api/budgets` — Create budget
-
 #### Financial Goals
 - `GET /api/financial-goals` — List goals
+- `GET /api/financial-goals/{goalId}` — Retrieve goal
 - `POST /api/financial-goals` — Create goal
-- `PUT /api/financial-goals/{id}` — Update goal
-- `DELETE /api/financial-goals/{id}` — Delete goal
-- `GET /api/financial-goals/{id}/progress` — Track goal progress
-- `POST /api/financial-goals/{id}/progress` — Add progress to goal
+- `PUT /api/financial-goals/{goalId}` — Update goal
+- `POST /api/financial-goals/{goalId}/archive` — Archive goal
+- `GET /api/financial-goals/{financialGoalId}/Contribution` — List contributions of a goal
+
+#### Goal Contributions
+- `POST /api/goal-contributions` — Contribute money to a goal from an account
+- `GET /api/goal-contributions/{goalId}` — List contributions of a goal
+
+#### Goal Contribution Releases
+- `POST /api/goal-contribution-release` — Release previously contributed money back to an account
+- `GET /api/goal-contribution-release/{releaseId}` — Retrieve a release
 
 #### Reports
-- `GET /api/reports/income-vs-expense` — Income and expense analysis
-- `GET /api/reports/monthly-summary` — Monthly financial summary
+- `GET /api/reports/income-vs-expense` — Total income, total expense and net balance for a period
+- `GET /api/reports/monthly-summery` — Income and expense per month for a given `year` (the route is spelled `summery` in the code)
+- `GET /api/reports/category-breakdown` — Totals per category for a period
 
-#### AI Features
-- `POST /api/ai/voice-transaction` — Convert voice to transaction
-- `POST /api/ai/voice-transaction/{id}/confirm` — Confirm transaction
-- `GET /api/ai/insights` — Get AI-powered financial insights
+> Budgets, standalone transfers (transfers are recorded through `POST /api/transactions`) and AI features are modelled in the domain or planned, but have no HTTP endpoints yet.
 
 ### OpenAPI / Swagger
 
-Navigate to `https://localhost:5001/openapi/v1.json` for the OpenAPI specification. Swagger UI will be available in development environments.
+In the Development environment the OpenAPI document is served at `/openapi/v1.json` and Swagger UI at `/swagger`. For example, `http://localhost:5120/openapi/v1.json`.
 
 ## 🧪 Testing
 
 ### Running Tests
 
-Unit and integration tests will be organized in a dedicated `tests/` directory. To run all tests:
+Test projects live at the repository root (`SpendWise.Domain.Tests` and `SpendWise.Application.Test`) and are part of `SpendWise.slnx`. To run all tests:
 
 ```bash
 dotnet test
@@ -253,9 +263,9 @@ dotnet test
 
 ### Testing Strategy
 
-- **Unit Tests** — Application layer (handlers, validators)
-- **Integration Tests** — Infrastructure layer (database, repositories)
-- **API Contract Tests** — Controller endpoints
+- **Domain Tests** — Entities and value objects (`SpendWise.Domain.Tests`)
+- **Application Tests** — Handlers and validators (`SpendWise.Application.Test`)
+- **Integration and API contract tests** — not written yet
 
 ## 📋 Project Structure
 
@@ -271,8 +281,7 @@ SpendWise/
 │   ├── SpendWise.Application/            # Business logic layer
 │   │   ├── Features/                     # CQRS handlers (Queries/Commands)
 │   │   ├── Common/                       # Shared behaviors, DTOs
-│   │   ├── Interfaces/                   # Service contracts
-│   │   └── Services/                     # Business logic
+│   │   └── Interfaces/                   # Service contracts
 │   │
 │   ├── SpendWise.Domain/                 # Domain model layer
 │   │   ├── Entities/                     # Domain entities (User, Account, etc.)
@@ -282,26 +291,31 @@ SpendWise/
 │       ├── Persistence/                  # DbContext, migrations, repositories
 │       └── DependencyInjection.cs        # Infrastructure service registration
 │
-├── tests/                                # Test projects (planned)
-├── .github/                              # GitHub Actions, issue templates
+├── SpendWise.Domain.Tests/               # Domain unit tests
+├── SpendWise.Application.Test/           # Application unit tests
+├── docs/                                 # Domain rules, DevOps roadmap
+├── Dockerfile                            # API container image
+├── postgresql-initial.sql                # Generated PostgreSQL schema
+├── .github/                              # GitHub Actions workflows
 ├── SpendWise.slnx                        # Solution manifest
 ├── README.md                             # This file
+├── CONTRIBUTING.md                       # Contribution guide
 └── .gitignore
 ```
 
 ## 🔒 Security Considerations
 
 ### Current State
-- JWT-based authentication with refresh tokens
+- JWT (RS256) access tokens with rotating validation keys, plus a refresh token in an HttpOnly cookie
+- ASP.NET Core Identity with a password policy and account lockout
+- All endpoints require authentication by default (fallback policy)
 - Entity-level ownership checks (users can only access their own data)
 - Input validation via FluentValidation
+- Central error handling that returns RFC 7807 problem details
 
 ### Planned Enhancements
 - Role-based access control (RBAC)
 - Rate limiting on API endpoints
-- Encrypted sensitive data fields (passwords, card details)
-- HTTPS enforcement in production
-- CORS policy configuration
 - Audit logging for financial transactions
 
 ## 📈 Roadmap
@@ -309,15 +323,19 @@ SpendWise/
 ### Phase 1: MVP Foundation (Current)
 - [x] Clean Architecture setup
 - [x] Domain entity definitions
-- [x] Authentication scaffolding
-- [ ] Core entity implementations (User, Account, Transaction)
-- [ ] Repository implementations
-- [ ] CRUD endpoints for all entities
+- [x] Authentication (register, login, refresh, logout)
+- [x] Accounts, categories and transactions (including delete with balance restore)
+- [x] Financial goals, contributions and releases
+- [x] Reports (income vs expense, monthly summary, category breakdown)
+- [x] PostgreSQL persistence and migrations
+- [x] CI, CodeQL and Docker image publishing
+- [ ] Budgets endpoints
+- [ ] Integration and API tests
 
 ### Phase 2: Feature Richness
 - [ ] Advanced reporting and analytics
 - [ ] Budget tracking and alerts
-- [ ] Financial goal progress visualization
+- [ ] Recurring transactions
 - [ ] Data export (PDF, CSV)
 
 ### Phase 3: AI & Intelligence
@@ -345,9 +363,9 @@ SpendWise is mentored by a Microsoft engineer and follows enterprise software en
 
 ### Development Workflow
 
-1. **Create a feature branch:**
+1. **Create a branch from `main`** (see [CONTRIBUTING.md](CONTRIBUTING.md) for naming):
    ```bash
-   git checkout -b feature/my-feature
+   git checkout -b ja-add-transfer-validation
    ```
 
 2. **Make your changes** following Clean Architecture principles:
@@ -364,12 +382,12 @@ SpendWise is mentored by a Microsoft engineer and follows enterprise software en
 
 4. **Commit with clear messages:**
    ```bash
-   git commit -m "feat(transactions): add transfer integrity validation"
+   git commit -m "Add transfer integrity validation"
    ```
 
 5. **Push and create a Pull Request:**
    ```bash
-   git push origin feature/my-feature
+   git push origin ja-add-transfer-validation
    ```
 
 ### Code Standards
@@ -405,7 +423,7 @@ For issues, questions, or feature requests:
    - Clear title and description
    - Steps to reproduce (for bugs)
    - Expected vs. actual behavior
-   - Environment details (.NET version, OS, SQL Server version)
+   - Environment details (.NET version, OS, PostgreSQL version)
 
 ## 📚 Additional Resources
 
@@ -418,5 +436,5 @@ For issues, questions, or feature requests:
 
 ---
 
-**Last Updated:** October 2026  
+**Last Updated:** December 2026  
 **Status:** Active Development

@@ -45,7 +45,7 @@ git checkout -b ja-add-backup-script
 | ✅ Correct | ❌ Wrong |
 |---|---|
 | `Add transaction integrity verification` | `feat(transactions): added integrity checks` |
-| `Fix SQL Server backup timeout` | `chore: backup improvements` |
+| `Fix PostgreSQL backup timeout` | `chore: backup improvements` |
 | `Optimize account balance query` | `refactor(db): optimize query` |
 | `Update GitHub Actions workflow` | `ci: update workflow` |
 
@@ -53,7 +53,7 @@ git checkout -b ja-add-backup-script
 
 ```bash
 git commit -m "Add transaction integrity verification"
-git commit -m "Fix SQL Server backup timeout issue"
+git commit -m "Fix PostgreSQL backup timeout issue"
 git commit -m "Optimize account balance query with index"
 ```
 
@@ -189,13 +189,17 @@ git push -f             # ❌ Never force-push to shared branches
 
 ### Minimum Required Workflows
 
-Every repository must have these workflows in `.github/workflows/`:
+The repository currently has these workflows in `.github/workflows/`:
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `ci-lint.yml` | `pull_request`, `push to main` | Run linters, format checks, static analysis |
-| `ci-tests.yml` | `pull_request`, `push to main` | Run unit and integration tests |
-| `ci-security.yml` | `pull_request`, `push to main` | Security scanning (dependencies, SAST) |
+| `ci.yml` | `pull_request`, `push to main`, manual | Build and run the test suite |
+| `codeql.yml` | `pull_request`, `push to main`, manual | Static security analysis (CodeQL) |
+| `dependency-review.yml` | `pull_request` | Flags vulnerable or disallowed dependency changes |
+| `deploy.yml` | `v*` tags, manual | Builds the Docker image and publishes it to Docker Hub |
+| `release.yml` | GitHub release published, manual | Deploys an existing version tag to the server over SSH |
+
+Linting and tests currently run together in `ci.yml`; the example below is a reference layout, not a file in the repository.
 
 **Example structure:**
 ```yaml
@@ -241,11 +245,9 @@ permissions:
 
 SpendWise has not reached a stable `v1.0.0` release yet.
 
-**Current Rule:** **Do not create any tags or GitHub releases.**
+**Current Rule:** **Do not create tags or GitHub releases without agreeing it with the team first.**
 
-Version will be managed through:
-- Docker image tags: `main-<commit-sha>`, `staging`, `latest`
-- Deployment tracking in CD pipelines
+The `deploy.yml` workflow publishes the Docker image to Docker Hub when a tag matching `v*` is pushed, so a tag triggers a real image build and push. Publishing a GitHub release also triggers `release.yml`, which deploys that tag to production. Only create tags and releases when you intend to build and deploy.
 
 ### For Dependent Libraries (Future)
 

@@ -2,7 +2,23 @@
 
 **Owner:** Amir-Golmoradi (DevOps + DB Engineer)  
 **Status:** Active Planning  
-**Last Updated:** October 2026
+**Last Updated:** December 2026
+
+---
+
+## ℹ️ Current State (read this first)
+
+This roadmap was written before the project settled on its stack. Parts of it still describe SQL Server and a multi-branch flow, which no longer match the code. Where they conflict, the table below wins.
+
+| Topic | Roadmap text says | What the repository does today |
+|---|---|---|
+| Database engine | SQL Server (Azure SQL, AlwaysOn, TDE, SSMS, T-SQL) | **PostgreSQL** through Npgsql and EF Core. Read each SQL Server item as its PostgreSQL equivalent (managed PostgreSQL, streaming replication, `pg_dump`/WAL archiving, `pg_stat_statements`). The generated schema is in `postgresql-initial.sql`. |
+| Docker Compose | `sqlserver` container, port `1433` | `docker-compose.yml` is stale and should be replaced by a PostgreSQL service. The API port is set by the container runtime, not fixed to `5001`. |
+| Branches | `develop` and `main` | Trunk-based: only `main` (see `CONTRIBUTING.md`). |
+| Workflows | Separate build, test and security files | `ci.yml`, `codeql.yml`, `dependency-review.yml`, `deploy.yml` (Docker Hub on `v*` tags) and `release.yml` (SSH deploy on a published release). |
+| Hosting | Not specified | Frontend on Vercel, backend Docker image on Render, database on Supabase PostgreSQL. |
+| Health check | Public endpoint | `GET /api/health` returns `{"status":"ok","checkedAtUtc":"..."}` but currently requires a bearer token. |
+| Migrations | Applied by hand | Applied with `dotnet ef database update`; the production database was migrated manually. |
 
 ---
 
