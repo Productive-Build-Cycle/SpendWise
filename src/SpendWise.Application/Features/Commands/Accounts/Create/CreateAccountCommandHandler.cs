@@ -15,17 +15,13 @@ public sealed class CreateAccountCommandHandler : IRequestHandler<CreateAccountC
     private readonly IApplicationDbContext _dbContext;
     private readonly ICurrentUser _currentUser;
 
-    private readonly IIdempotencyRequestRepository _idempotencyRepository;
-
     public CreateAccountCommandHandler(IAccountRepository accountRepository, IApplicationDbContext dbContext,
-        ICurrentUser currentUser,
-        IIdempotencyRequestRepository idempotencyRepository
+        ICurrentUser currentUser
         )
     {
         _accountRepository = accountRepository;
         _dbContext = dbContext;
         _currentUser = currentUser;
-        _idempotencyRepository = idempotencyRepository;
     }
 
     public async Task<Guid> Handle(CreateAccountCommand request, CancellationToken cancellationToken)
