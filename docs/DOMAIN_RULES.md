@@ -1,4 +1,4 @@
-##SpendWise Domain Rules
+# SpendWise Domain Rules
 
 ## 1. Account Balance
 
@@ -20,7 +20,7 @@
 - A credit card purchase increases the outstanding credit card balance.
 - All operation amounts must be greater than zero.
 - Account operations must respect the account type and must not allow the balance to become negative.
-- **Note:** These are proposed domain rules and should be confirmed with the team.
+- **Note:** These rules describe the implemented behavior. Changes should be agreed with the team.
 
 
 ## 3. Transaction Rules
@@ -54,33 +54,41 @@
 
 ## 5. Financial Goal Features
 
+### Goals
+- A goal must belong to a user.
+- The goal name must not be empty and cannot exceed 100 characters.
+- The target amount must be greater than zero and in USD.
+- The target date must be in the future, based on the user's local date.
+- An archived goal cannot be updated.
+
 ### Contributions
-- A contribution allocates money to a financial goal.
-- The contribution must be associated with an account that holds the allocated money.
-- If the money is already in the selected account, no transfer transaction is required.
-- If the money comes from another account, a transfer transaction must be created from the source account to the selected account.
-- The contribution amount must be greater than zero.
+- A contribution allocates money to a financial goal and is held in an account chosen by the user (`accountId`).
+- The contribution amount must be greater than zero, in USD, and cannot exceed the amount still missing to reach the goal target.
+- The contribution date cannot be in the future.
+- If a source account is provided (`sourceAccountId`), a transfer transaction is created from the source account to the holding account in the same save, and the contribution is linked to it.
+- If no source account is provided, the money is already in the holding account and no transfer transaction is created.
+- Archived goals cannot receive new contributions.
 
 ### Releases
-- Releasing money from a goal transfers the released amount to an account selected by the user.
-- If the destination is different from the account holding the allocated money, a transfer transaction is required.
-- The release amount must be greater than zero and cannot exceed the remaining allocated amount.
+- A release returns part of a contribution to an account.
+- If the contribution was funded by a transfer, the release creates a reverse transfer from the holding account back to the original funding account in the same save. The user does not choose the destination.
+- If the contribution had no transfer, the release only reduces the allocated amount and no transaction is created.
+- The release amount must be greater than zero, in USD, and cannot exceed the remaining amount of that contribution.
+- The release date cannot be before the contribution date or in the future.
 
 ### Allocation
-- The remaining allocated amount is calculated as total contributions minus total releases.
-- Allocated money must be tracked separately for each contribution and its releases.
+- The remaining amount of a contribution is its amount minus the sum of its releases.
+- The total saved amount of a goal is the sum of the remaining amounts of its contributions.
+- Allocated money is tracked separately for each contribution and its releases.
 
 ### Archiving
-- A goal can only be archived after its remaining allocated amount has been fully released.
-- During archiving, the user selects the destination account for any remaining allocated money.
-- If allocated money is held in multiple accounts, the remaining amount must be transferred from each holding account to the selected destination account.
+- Archiving a goal automatically releases the remaining amount of every contribution (reverse transfers go back to the original funding accounts) and then marks the goal as archived.
 - An already archived goal cannot be archived again.
-- Archived goals cannot receive new contributions or releases.
-- Goal and contribution history must be preserved after archiving.
+- Goal, contribution, and release history is preserved after archiving.
 
 ### Atomicity
-- The transfers, release records, and goal archive operation must succeed or fail together.
-- If any part of the archiving operation fails, none of its changes should be committed.
+- The release transfers, release records, and the archive operation succeed or fail together.
+- If any part of the operation fails, none of its changes are committed.
 
 ## 6. Category Rules
 
@@ -89,8 +97,9 @@
 - A category name must be trimmed before being stored.
 - A category description is optional.
 - A category description must not exceed 500 characters.
-- A user must not have duplicate category names, ignoring case and leading or trailing whitespace.
-- A category used by existing transactions or budgets must not be deleted if deletion would break historical records or relationships.
+- A user must not have two categories with the same name and the same type (Income or Expense); a `409 Conflict` is returned.
+- Default categories cannot be deleted.
+- A category that is referenced by transactions or other financial records cannot be deleted; a `409 Conflict` is returned.
 - Categories are used to classify transactions and organize budgets.
 
 ## 7. Recurring Transaction Rules
