@@ -26,22 +26,22 @@ SpendWise follows **Clean Architecture** principles, ensuring separation of conc
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │           SpendWise.Api (Presentation Layer)                │
-│  ASP.NET Core Web API | Controllers | Middleware | DTOs     │
+│  ASP.NET Core Web API | Controllers | Middleware | Requests │
 └────────────────┬────────────────────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────────────────────┐
 │       SpendWise.Application (Business Logic Layer)          │
-│  MediatR Handlers | Validation | Use Cases | Abstractions   │
+│  MediatR Handlers | Validators | DTOs | Abstractions        │
 └────────────────┬────────────────────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────────────────────┐
 │      SpendWise.Domain (Core Business Rules Layer)           │
-│  Entities | Value Objects | Domain Logic | Interfaces      │
+│  Entities | Value Objects | Enums | Domain Exceptions       │
 └────────────────┬────────────────────────────────────────────┘
                  │
 ┌────────────────▼────────────────────────────────────────────┐
 │      SpendWise.Infrastructure (Data Access Layer)           │
-│  Entity Framework Core | Repositories | Persistence         │
+│  EF Core | Repositories | Identity | JWT & Refresh Tokens   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -274,21 +274,32 @@ SpendWise/
 ├── src/
 │   ├── SpendWise.Api/                    # Presentation layer
 │   │   ├── Controllers/                  # HTTP endpoint handlers
-│   │   ├── Middleware/                   # Cross-cutting concerns
+│   │   ├── Contracts/                    # Request/response models of the HTTP API
+│   │   ├── Extensions/                   # JWT auth and OpenAPI setup
+│   │   ├── Middleware/                   # Exception handling (problem details)
+│   │   ├── Services/                     # Current-user accessor
 │   │   ├── Program.cs                    # Startup & DI configuration
 │   │   └── appsettings*.json             # Environment configuration
 │   │
 │   ├── SpendWise.Application/            # Business logic layer
-│   │   ├── Features/                     # CQRS handlers (Queries/Commands)
-│   │   ├── Common/                       # Shared behaviors, DTOs
-│   │   └── Interfaces/                   # Service contracts
+│   │   ├── Features/                     # CQRS commands/queries, handlers and validators
+│   │   ├── DTOs/                         # Data transfer objects returned to the API
+│   │   ├── Common/                       # Behaviors, exceptions, shared models
+│   │   ├── Interfaces/                   # Repository and service contracts
+│   │   └── Services/                     # Application services
 │   │
 │   ├── SpendWise.Domain/                 # Domain model layer
 │   │   ├── Entities/                     # Domain entities (User, Account, etc.)
-│   │   └── Common/                       # Shared domain logic
+│   │   ├── ValueObjects/                 # Money, Currency
+│   │   ├── Enums/                        # Account types, transaction types, etc.
+│   │   ├── Exceptions/                   # Domain exceptions
+│   │   └── Common/                       # Base entity
 │   │
-│   └── SpendWise.Infrastructure/         # Data access layer
-│       ├── Persistence/                  # DbContext, migrations, repositories
+│   └── SpendWise.Infrastructure/         # Data access and external services
+│       ├── Persistence/                  # DbContext, EF configurations, repositories
+│       ├── Migrations/                   # EF Core migrations
+│       ├── Identity/                     # ASP.NET Core Identity integration
+│       ├── Authentication/               # JWT and refresh token services
 │       └── DependencyInjection.cs        # Infrastructure service registration
 │
 ├── SpendWise.Domain.Tests/               # Domain unit tests
@@ -371,7 +382,8 @@ SpendWise is mentored by a Microsoft engineer and follows enterprise software en
 2. **Make your changes** following Clean Architecture principles:
    - Domain logic in `Domain/Entities/`
    - Use cases in `Application/Features/Queries` or `Application/Features/Commands/`
-   - Validation in `Application/Common/Validators/`
+   - Validators next to their command or query in `Application/Features/`
+   - DTOs in `Application/DTOs/`, HTTP request models in `Api/Contracts/`
    - Data access in `Infrastructure/Persistence/`
 
 3. **Build and test locally:**
