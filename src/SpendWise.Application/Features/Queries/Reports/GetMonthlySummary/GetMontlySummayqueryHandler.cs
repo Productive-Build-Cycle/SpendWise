@@ -5,8 +5,8 @@ using SpendWise.Application.Features.Queries.Reports.GetIncomeVsExpense;
 
 namespace SpendWise.Application.Features.Queries.Reports.GetMonthlySummery
 {
-    public class GetMontlySummeryqueryHandler : IRequestHandler
-        <GetMontlySummeryQuery, IReadOnlyList<MontlySummeryResult>>
+    public class GetMontlySummayqueryHandler : IRequestHandler
+        <GetMontlySummaryQuery, IReadOnlyList<MontlySummaryResult>>
     {
         private readonly IUserLocalDateToUtcConverter _dateConvertor;
         private readonly ICurrentUser _currentUser;
@@ -14,7 +14,7 @@ namespace SpendWise.Application.Features.Queries.Reports.GetMonthlySummery
 
         private readonly IReportMontlySummeryRepository _reportRepository;
 
-        public GetMontlySummeryqueryHandler(
+        public GetMontlySummayqueryHandler(
             IUserLocalDateToUtcConverter dateConvertor,
             ICurrentUser currentUser,
             IUserRepository userRepository,
@@ -25,8 +25,8 @@ namespace SpendWise.Application.Features.Queries.Reports.GetMonthlySummery
             _userRepository = userRepository;
             _reportRepository = reportRepository;
         }
-        public async Task<IReadOnlyList<MontlySummeryResult>> Handle(
-            GetMontlySummeryQuery query,
+        public async Task<IReadOnlyList<MontlySummaryResult>> Handle(
+            GetMontlySummaryQuery query,
             CancellationToken cancellationToken = default)
         {
             var userId = _currentUser.UserId;
@@ -43,7 +43,7 @@ namespace SpendWise.Application.Features.Queries.Reports.GetMonthlySummery
                  fromUtc,
                  toUtc,
                  cancellationToken);
-            var result = new List<MontlySummeryResult>();
+            var result = new List<MontlySummaryResult>();
             for (int month = 1; month <= 12; month++)
             {
                 var existingMonth = monthlyResult
@@ -54,7 +54,7 @@ namespace SpendWise.Application.Features.Queries.Reports.GetMonthlySummery
                 }
                 else
                 {
-                    result.Add(new MontlySummeryResult(
+                    result.Add(new MontlySummaryResult(
                         month,
                         new IncomeVsExpenseResult
                         {

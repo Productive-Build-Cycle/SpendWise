@@ -44,7 +44,7 @@ namespace SpendWise.Infrastructure.Persistence.Repositories
                 TotalExpense = new Money(total?.Expense ?? 0m, new Currency("USD"))
             };
         }
-        public async Task<IReadOnlyList<MontlySummeryResult>> GetMontlySummeryAsync(
+        public async Task<IReadOnlyList<MontlySummaryResult>> GetMontlySummeryAsync(
             Guid userId,
             string timeZoneID,
             DateTime fromUtc,
@@ -69,10 +69,10 @@ namespace SpendWise.Infrastructure.Persistence.Repositories
                     .Where(t => t.TransactionType == TransactionTypes.Expense)
                     .Sum(t => t.Amount.Amount)
                 }).ToListAsync(cancellationToken);
-            var result = new List<MontlySummeryResult>();
+            var result = new List<MontlySummaryResult>();
             foreach (var item in monthlyTotal)
             {
-                result.Add(new MontlySummeryResult(
+                result.Add(new MontlySummaryResult(
                     item.Month,
                     new IncomeVsExpenseResult
                     {

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SpendWise.Application.Common.Behaviors;
 using SpendWise.Application.Interfaces;
 using SpendWise.Application.Services;
+using SpendWise.Application.Common.Idempotency;
 
 namespace SpendWise.Application;
 
@@ -26,12 +27,14 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(DomainExceptionTranslationBehavior<,>));
             cfg.AddOpenBehavior(typeof(LoggingBehavior<,>));
             cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            cfg.AddOpenBehavior(typeof(IdempotencyBehavior<,>));
         });
 
         services.AddValidatorsFromAssembly(assembly);
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddScoped<IUserLocalDateProvider, UserLocalDateProvider>();
         services.AddScoped<IUserLocalDateToUtcConverter, UserLocalDateToUtcConverter>();
+
         return services;
     }
 }

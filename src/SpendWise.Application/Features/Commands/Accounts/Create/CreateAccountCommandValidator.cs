@@ -38,5 +38,10 @@ public sealed class CreateAccountCommandValidator : AbstractValidator<CreateAcco
             .Must((command, limit) =>
                 !limit.HasValue || limit.Value >= command.OpeningBalance)
             .WithMessage("Opening balance cannot exceed credit limit.");
+
+        RuleFor(x => x.IdempotencyKey)
+            .NotEmpty()
+            .MaximumLength(100)
+            .WithMessage("Idempotency key is required and cannot exceed 100 characters");
     }
 }

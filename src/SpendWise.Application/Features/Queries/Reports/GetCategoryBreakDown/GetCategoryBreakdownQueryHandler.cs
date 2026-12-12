@@ -5,7 +5,7 @@ using SpendWise.Domain.Enums;
 
 namespace SpendWise.Application.Features.Queries.Reports.GetCategoryBreakDown
 {
-    public sealed class GetCategorryBreakdownQueryHandler
+    public sealed class GetCategoryBreakdownQueryHandler
         : IRequestHandler<GetCategoryBreakDownQuesry, IReadOnlyList<CategoryBreakDownResult>>
     {
         private readonly ICurrentUser _currentUser;
@@ -13,7 +13,7 @@ namespace SpendWise.Application.Features.Queries.Reports.GetCategoryBreakDown
         private readonly IUserLocalDateToUtcConverter _dateConvertor;
 
         private readonly IUserRepository _userRepository;
-        public GetCategorryBreakdownQueryHandler(
+        public GetCategoryBreakdownQueryHandler(
             ICurrentUser currentUser,
             IReportRepository reportRepository,
             IUserLocalDateToUtcConverter dateConvertor,

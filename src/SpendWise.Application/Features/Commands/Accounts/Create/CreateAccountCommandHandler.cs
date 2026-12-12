@@ -16,7 +16,8 @@ public sealed class CreateAccountCommandHandler : IRequestHandler<CreateAccountC
     private readonly ICurrentUser _currentUser;
 
     public CreateAccountCommandHandler(IAccountRepository accountRepository, IApplicationDbContext dbContext,
-        ICurrentUser currentUser)
+        ICurrentUser currentUser
+        )
     {
         _accountRepository = accountRepository;
         _dbContext = dbContext;

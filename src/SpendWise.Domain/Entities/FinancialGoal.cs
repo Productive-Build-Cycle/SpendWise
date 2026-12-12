@@ -22,6 +22,8 @@ namespace SpendWise.Domain.Entities
 
         public bool IsArchived { get; private set; } = false;
 
+        public uint Version { get; private set; }
+
         private FinancialGoal()
         {
             TargetAmount = null!;

@@ -19,5 +19,8 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.LastName)
             .HasMaxLength(50)
             .IsRequired();
+        builder.Property(x => x.TimeZoneId)
+            .IsRequired()
+            .HasDefaultValue("Etc/UTC");
     }
 }
